@@ -1,7 +1,7 @@
 'use strict';
 /* Renderer: scene -> aura feedback -> bloom -> manga-style composite. */
 const R = {
-  scale: 1, maxScale: 1, w: 1, h: 1, slow: 0, fast: 0,
+  scale: 1, lvl: 0, lite: false, w: 1, h: 1, pw: 1, ph: 1, cw: 1, ch: 1, dpr: 1,
   fx: {                                  // screen effects, decayed every frame
     ab: 0, rad: 0, radC: [.5, .5], spd: 0, spdC: [.5, .5], imp: 0, inv: 0,
     impA: v3(.02, .02, .03), impB: v3(1, .98, .94),
@@ -23,11 +23,11 @@ R.init = canvas => {
   const gl = r.getContext();
   R.half = (gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float')) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   R.touch = matchMedia('(pointer:coarse)').matches;
-  R.maxScale = Math.min(window.devicePixelRatio || 1, R.touch ? 1.4 : 1.5);
-  R.scale = R.maxScale;
+  { let n = ''; try { const e = gl.getExtension('WEBGL_debug_renderer_info'); n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); } catch (e) { /* hidden by the browser */ } R.soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); }      // no graphics card in use
 
   const rt = (o = {}) => new THREE.WebGLRenderTarget(4, 4, Object.assign({ type: R.half, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }, o));
   R.sceneRT = rt({ depthBuffer: true, samples: R.touch ? 2 : 4 });
+  R.outRT = rt();
   R.bl = [0, 1, 2, 3, 4].map(() => rt());
   R.bu = [0, 1, 2, 3].map(() => rt());
   R.maskRT = rt();
@@ -99,8 +99,8 @@ R.init = canvas => {
    // the air over an aura boils
    {vec4 h=texture2D(tA,uv);float hz=clamp(max(h.r,h.g),0.,1.);if(hz>.02){vec4 mq=texture2D(tM,uv);hz*=1.-.85*clamp(max(mq.r,mq.g),0.,1.);vec2 q=vec2(uv.x*asp,uv.y)*24.;uv+=(vec2(vn(q+vec2(0.,-uT*6.)),vn(q*1.2+vec2(7.,-uT*7.)))-.5)*hz*.0085;}}
    vec2 c=uv-.5;vec3 col;
-   float A=ab*.0042+dot(c,c)*.0022;
-   col=vec3(S(uv-c*A*2.).r,S(uv).g,S(uv+c*A*2.).b);
+   float A=ab*.0042+max(dot(c,c)-.16,0.)*.0016;
+   col=S(uv);if(A>1e-5){col.r=S(uv-c*A*2.).r;col.b=S(uv+c*A*2.).b;}
    // smooth the stair-steps the resolve leaves on bright edges and ink lines
    if(aa>.5&&ab<.3){vec2 px=1./uRes;float a=LM(uv-px),b=LM(uv+px*vec2(1.,-1.)),e=LM(uv+px*vec2(-1.,1.)),d=LM(uv+px),m=dot(min(TM(col),1.),LW);float mn=min(m,min(min(a,b),min(e,d))),mx=max(m,max(max(a,b),max(e,d)));
     if(mx-mn>max(.05,mx*.13)){vec2 dr=vec2((e+d)-(a+b),(a+e)-(b+d));dr=clamp(dr/(min(abs(dr.x),abs(dr.y))+max((a+b+e+d)*.03125,.0078)),-6.,6.)*px;vec3 A1=.5*(TM(S(uv+dr*-.16667))+TM(S(uv+dr*.16667)));vec3 B1=A1*.5+.25*(TM(S(uv-dr*.5))+TM(S(uv+dr*.5)));float lb=dot(min(B1,1.),LW);col=lb<mn||lb>mx?A1:B1;}}
@@ -133,42 +133,84 @@ R.init = canvas => {
    col=mix(col,vec3(1.35),cl);
    col=mix(col,fl.rgb,fl.a);
    vec2 q=vUv-.5;col*=1.-smoothstep(.10,.62,dot(q,q))*.62*(1.-imp);
-   col+=(h21(gl_FragCoord.xy+fract(uT)*91.)-.5)*.022;
    float by=min(vUv.y,1.-vUv.y);col*=step(bars*.1,by);
    col*=1.-fade;
-   gl_FragColor=vec4(col,1.);}`, {
+   gl_FragColor=vec4(clamp(col,0.,1.),1.);}`, {
     tS: { value: null }, tB: { value: null }, tM: { value: null }, tA: { value: null }, tR: { value: null }, aa: { value: 1 }, sunC: { value: v3() }, uRes: { value: new THREE.Vector2() }, uT: U.uT, uBt: U.uBt,
     w0: { value: new THREE.Vector4() }, w1: { value: new THREE.Vector4() }, w2: { value: new THREE.Vector4() }, w3: { value: new THREE.Vector4() },
     cut: { value: new THREE.Vector4() }, cutL: { value: 0 }, rad: { value: v3() }, spd: { value: v3() },
     ab: { value: 0 }, imp: { value: 0 }, inv: { value: 0 }, sat: { value: 1 }, fade: { value: 0 }, dark: { value: 0 }, bars: { value: 0 },
     iA: { value: R.fx.impA }, iB: { value: R.fx.impB }, fl: { value: new THREE.Vector4() }, iv: { value: -1 }
   });
-  R.resize();
+  /* last pass: fit the picture to the screen's own pixels, bring back the crispness that edge smoothing takes, add the paper grain */
+  R.mShow = mat(`varying vec2 vUv;uniform sampler2D t;uniform vec2 iR,oR;uniform float k,uT;
+  vec3 T(vec2 p){return texture2D(t,p).rgb;}
+  float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+  void main(){vec2 px=1./iR;vec3 c;
+   if(iR.x<oR.x-1.){vec2 p=vUv*iR,q=floor(p-.5)+.5,f=p-q,f2=f*f,f3=f2*f,w0=f2-.5*(f3+f),w1=1.5*f3-2.5*f2+1.,w3=.5*(f3-f2),w2=1.-w0-w1-w3,wm=w1+w2,t0=(q-1.)*px,t3=(q+2.)*px,tm=(q+w2/wm)*px;
+    float a=wm.x*w0.y,b=w0.x*wm.y,m=wm.x*wm.y,d=w3.x*wm.y,e=wm.x*w3.y;c=(T(vec2(tm.x,t0.y))*a+T(vec2(t0.x,tm.y))*b+T(tm)*m+T(vec2(t3.x,tm.y))*d+T(vec2(tm.x,t3.y))*e)/(a+b+m+d+e);}
+   else{c=T(vUv);px=max(px,1./oR);}
+   vec3 n=T(vUv+vec2(0.,px.y)),s=T(vUv-vec2(0.,px.y)),e=T(vUv+vec2(px.x,0.)),w=T(vUv-vec2(px.x,0.));
+   vec3 mn=min(min(n,s),min(e,w)),mx=max(max(n,s),max(e,w));c=clamp(c,min(mn,T(vUv)),max(mx,T(vUv)));vec3 lo=min(mn,c),hi=max(mx,c);
+   vec3 g=-sqrt(clamp(min(lo,1.-hi)/max(hi,.02),0.,1.))*k;c=clamp((c+(n+s+e+w)*g)/(1.+4.*g),0.,1.);
+   c+=(h21(gl_FragCoord.xy+fract(uT)*91.)-.5)*.018;gl_FragColor=vec4(c,1.);}`, { t: { value: null }, iR: { value: new THREE.Vector2() }, oR: { value: new THREE.Vector2() }, k: { value: .15 }, uT: U.uT });
+  R.fit();
+  // follow the canvas in real screen pixels: window size, browser zoom, full screen, another monitor
+  let tm = 0; const later = () => { clearTimeout(tm); tm = setTimeout(R.fit, 60); };
+  try { const o = new ResizeObserver(l => { const b = l[l.length - 1].devicePixelContentBoxSize; R.box = b && b[0]; later(); }); try { o.observe(canvas, { box: 'device-pixel-content-box' }); } catch (e) { o.observe(canvas); } } catch (e) { /* old browser: the resize event is enough */ }
+  addEventListener('resize', later);
 };
 
+/* The canvas always holds the screen's own pixels. The 3D scene is drawn at R.scale pixels per page pixel, and the last pass fits it to the canvas. */
+R.measure = () => {
+  const box = R.box;
+  const c = R.r.domElement, d = window.devicePixelRatio || 1; R.cw = Math.max(2, c.clientWidth || innerWidth); R.ch = Math.max(2, c.clientHeight || innerHeight); R.dpr = d;
+  let w = R.cw * d, h = R.ch * d; if (box && Math.abs(box.inlineSize - w) < 2.5 && Math.abs(box.blockSize - h) < 2.5) { w = box.inlineSize; h = box.blockSize; } const k = Math.min(1, Math.sqrt(8.9e6 / (w * h))); R.pw = Math.max(2, Math.round(w * k)); R.ph = Math.max(2, Math.round(h * k));
+};
 R.resize = () => {
-  const cw = Math.max(2, window.innerWidth), ch = Math.max(2, window.innerHeight);
-  const w = R.w = Math.max(2, Math.round(cw * R.scale)), h = R.h = Math.max(2, Math.round(ch * R.scale));
-  R.r.setSize(w, h, false);
-  R.sceneRT.setSize(w, h);
+  const near = Math.abs(R.scale * R.cw / R.pw - 1) < .02, w = R.w = near ? R.pw : Math.max(2, Math.round(R.cw * R.scale)), h = R.h = near ? R.ph : Math.max(2, Math.round(R.ch * R.scale));
+  if (R.r.domElement.width !== R.pw || R.r.domElement.height !== R.ph) R.r.setSize(R.pw, R.ph, false);
+  const n = R.touch || R.lvl > 0 || w * h > 5e6 ? 2 : 4; if (R.sceneRT.samples !== n) { R.sceneRT.samples = n; R.sceneRT.dispose(); }
+  R.sceneRT.setSize(w, h); R.outRT.setSize(w, h);
   let bw = w, bh = h;
   for (let i = 0; i < 5; i++) { bw = Math.max(2, bw >> 1); bh = Math.max(2, bh >> 1); R.bl[i].setSize(bw, bh); if (i < 4) R.bu[i].setSize(bw, bh); }
   R.rayA.setSize(Math.max(2, w >> 2), Math.max(2, h >> 2)); R.rayB.setSize(Math.max(2, w >> 3), Math.max(2, h >> 3));
-  const ah = Math.min(400, h >> 1), aw = Math.max(2, Math.round(ah * w / h));
-  R.maskRT.setSize(aw, ah); R.auraA.setSize(aw, ah); R.auraB.setSize(aw, ah);
-  R.cam.aspect = cw / ch; R.cam.updateProjectionMatrix();
+  const ah = Math.min(400, h >> 1), aw = Math.max(2, Math.round(ah * w / h)), mh = R.touch || R.lvl > 0 ? ah : Math.min(720, Math.round(h * .67));
+  R.maskRT.setSize(Math.max(2, Math.round(mh * w / h)), mh); R.auraA.setSize(aw, ah); R.auraB.setSize(aw, ah);
+  R.cam.aspect = R.cw / R.ch; R.cam.updateProjectionMatrix();
   U.uRes.value.set(w, h);
 };
 
 R.pass = (m, target) => { R.quad.material = m; R.r.setRenderTarget(target); R.r.render(R.qs, R.qc); };
 
-/* Drop or raise the internal resolution to hold the frame rate. */
+/* Picture quality. Auto walks a ladder, best step first, and judges every step by what it does to the frame rate:
+   a step down that does not make things faster is taken back, because then the pixels were never the problem
+   (a battery saver, a 30 Hz screen, a busy processor). One hitch never costs sharpness. */
+R.q = { i: 0, at: 0, L: [], buf: [], sum: 0, skip: 30, bad: 0, good: 0, wait: 8, hold: 0, stuck: 0, from: null, up: 0 };
+R.ladder = () => {
+  const q = R.q, d = R.dpr, mp = v => Math.sqrt(v * 1e6 / (R.cw * R.ch)), top = Math.min(d, R.touch ? 2 : 3, mp(8.9)), pic = Opt.pic;
+  const best = Math.min(top, R.touch ? 1.5 : mp(4.2)), low = Math.min(best, clamp((R.touch ? 420 : 620) / Math.min(R.cw, R.ch), .5, 1.1)), L = [], add = (s, l) => { s = Math.max(low, s); const e = L[L.length - 1]; if (!e || e.s - s > .02 || e.l !== l) L.push({ s, l }); };
+  if (pic === 'sharp') { add(R.touch || R.pw * R.ph > 2.4e6 ? top : d * 1.35, 0); q.at = 0; } else if (pic === 'fast') { add(best * .7, 1); q.at = 0; }
+  else { if (top / best > 1.03) { add(top, 0); if (top / best > 1.3) add(Math.sqrt(top * best), 0); } q.at = L.length; add(best, 0); add(best * .86, 0); add(best * .86, 1); add(best * .72, 1); add(best * .6, 1); add(low, 1); add(low, 2); }
+  q.L = L;
+};
+R.go = i => { const q = R.q; q.i = clamp(i, 0, q.L.length - 1); const e = q.L[q.i]; R.scale = e.s; R.lvl = e.l; R.lite = e.l > 1; q.buf = []; q.sum = 0; q.skip = 12; q.bad = q.good = 0; R.resize(); };
+/* after the window, the screen or the setting changes */
+R.fit = () => {
+  const q = R.q, a = [R.pw, R.ph, R.cw, R.ch, R.dpr, R.pic].join(), off = q.i - q.at, was = R.pic; R.measure(); R.pic = Opt.pic; if (q.L.length && a === [R.pw, R.ph, R.cw, R.ch, R.dpr, R.pic].join()) return;
+  const first = !q.L.length || was !== R.pic; R.ladder(); q.from = null; q.up = 0; if (first) { q.wait = 8; q.hold = q.stuck = 0; } R.go(first ? R.soft && R.pic !== 'sharp' ? q.L.length - 1 : q.at : q.at + off);
+};
 R.adapt = dt => {
-  if (document.hidden || dt > .2) return;
-  if (dt > 1 / 45) { R.slow++; R.fast = 0; } else { R.slow = Math.max(0, R.slow - 2); if (dt < 1 / 57) R.fast++; }
-  if (R.slow > 50 && R.scale > .5) { R.scale = Math.max(.5, R.scale * .82); R.slow = 0; R.fast = -900; R.resize(); }
-  else if (R.slow > 90 && !R.lite) { R.lite = true; R.slow = 0; }          // still slow at the smallest size: drop the per-fighter shadow maps
-  else if (R.fast > 900 && R.scale < R.maxScale) { R.scale = Math.min(R.maxScale, R.scale * 1.12); R.fast = -600; R.resize(); }
+  const q = R.q; if (document.hidden || dt > .3 || dt <= 0 || q.L.length < 2) return; if (q.skip > 0) { q.skip--; return; }
+  q.buf.push(dt); q.sum += dt; if (q.sum < .8 || q.buf.length < 12) return;
+  const b = q.buf.sort((x, y) => x - y), n = Math.ceil(b.length * .88), W = q.sum; let m = 0; for (let i = 0; i < n; i++) m += b[i] / n; q.buf = []; q.sum = 0; q.hold = Math.max(0, q.hold - W); q.up = Math.max(0, q.up - W);
+  const slow = m > 1 / 48, end = q.L.length - 1;
+  if (q.from) {
+    if (slow && m > q.from.m * .93) { if (q.n < 2 && q.i < end) { q.n++; R.go(q.i + 1); } else { q.hold = q.stuck++ ? 300 : 90; const i = q.from.i; q.from = null; R.go(i); } return; }
+    q.from = null;
+  }
+  if (slow) { q.good = 0; if (q.hold > 0 || q.i >= end || ++q.bad < 2) return; if (q.up > 0) q.wait = Math.min(120, q.wait * 2.5); else { q.from = { i: q.i, m }; q.n = 1; } R.go(q.i + (m > 1 / 25 && !q.up ? 2 : 1)); q.up = 0; }
+  else { q.bad = 0; q.good += W; if (q.i > 0 && q.good > q.wait && !G.cine) { R.go(q.i - 1); q.up = 7; } }
 };
 
 const _pa = v3(), _pb = v3();
@@ -247,5 +289,6 @@ R.render = dt => {
   F.imp.value = fx.imp; F.iv.value = fx.impV === undefined ? -1 : fx.impV; F.inv.value = fx.inv; F.sat.value = fx.sat; F.fade.value = fx.fade; F.dark.value = fx.dark; F.bars.value = fx.bars;
   F.fl.value.set(fx.flashC.x, fx.flashC.y, fx.flashC.z, clamp(fx.flash));
   F.cut.value.set(fx.cutP[0], fx.cutP[1], fx.cutA, fx.cut); F.cutL.value = fx.cutL;
-  R.pass(R.mFinal, null);
+  R.pass(R.mFinal, R.outRT);
+  { const u = R.mShow.uniforms; u.t.value = R.outRT.texture; u.iR.value.set(R.w, R.h); u.oR.value.set(R.pw, R.ph); u.k.value = R.w < R.pw ? .17 : .15; R.pass(R.mShow, null); }
 };

@@ -297,7 +297,7 @@ class Trail {
   const build = () => {
     const S = 256, cv = document.createElement('canvas'); cv.width = S * 4; cv.height = S * 2; const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, S * 4, S * 2); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'miter'; g.miterLimit = 3;
     T.forEach((s, i) => { const n = [...s].length, F = n > 2 ? 104 : n > 1 ? 132 : 200; g.save(); g.beginPath(); g.rect((i & 3) * S + 1, (i >> 2) * S + 1, S - 2, S - 2); g.clip(); g.translate((i & 3) * S + S / 2, (i >> 2) * S + S / 2); [...s].forEach((ch, k) => { const q = k - (n - 1) / 2; g.save(); g.translate(q * F * .74, q * F * -.18 + 6); g.rotate(-.10 + q * .07); const z = F * (1 + (k ? -.06 : .06)); g.font = z + 'px "Reggae One","Noto Sans JP",sans-serif'; g.strokeStyle = '#f00'; g.lineWidth = 26; g.strokeText(ch, 0, 0); g.restore(); }); [...s].forEach((ch, k) => { const q = k - (n - 1) / 2; g.save(); g.translate(q * F * .74, q * F * -.18 + 6); g.rotate(-.10 + q * .07); g.font = F * (1 + (k ? -.06 : .06)) + 'px "Reggae One","Noto Sans JP",sans-serif'; g.fillStyle = '#ff0'; g.fillText(ch, 0, 0); g.restore(); }); g.restore(); });
-    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; return t;
   };
   FX.kana = (w, p, c, s = 1, o = {}) => {
     if (!o.fix) s *= .75;

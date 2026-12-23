@@ -136,7 +136,7 @@ function crest(txt, ring) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'), F = '"Reggae One","Noto Serif JP","Hiragino Mincho ProN",serif'; g.fillStyle = '#000';
   if (ring) { cv.width = cv.height = 256; g.lineWidth = 15; g.beginPath(); g.arc(128, 128, 112, 0, TAU); g.stroke(); g.font = '150px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 128, 136); }
   else { cv.width = 256; cv.height = 512; g.font = '210px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt[0], 128, 138); g.fillText(txt[1], 128, 372); }
-  const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = 8; return t;
 }
 
 const limbW = (x, xs, a, b, k = .05) => { const t = sstep(xs - k, xs + k, x); return [[a, 1 - t], [b, t]]; };

@@ -12,7 +12,7 @@
 html,body{height:100%;margin:0;overflow:hidden;background:var(--ink);color:var(--pap);font:600 18px/1.35 var(--cond);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
-button:focus-visible,input:focus-visible{outline:3px solid var(--pap);outline-offset:3px}
+button:focus-visible,input:focus-visible,.padon button:focus,.padon input:focus{outline:3px solid var(--pap);outline-offset:3px}.padon .menu button:focus{background:var(--pap);color:var(--ink);outline:0}.padon #touch.on{display:none}.pq{display:flex;align-items:center;gap:4px}.pq span{width:92px}.pq button{min-height:38px;padding:0 16px;background:#151a22;font:700 italic 19px/1 var(--cond);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}.pq button:hover,.padon .pq button:focus{background:#2c3442}.pq [aria-pressed=true]{background:var(--pap);color:var(--ink)}.pq [aria-pressed=true]:hover{background:var(--pap)}#pinf{font-size:16px;color:var(--dim)}@media(min-height:561px){.padok #title .menu{grid-template-columns:auto auto;justify-content:start}.padok #title .menu>*{grid-column:1/-1}.padok #title .menu #b5{grid-column:1}.padok #title .menu #b7{grid-column:2}}#soft{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 56px);max-width:min(38ch,52vw);margin:0;padding:10px 14px;background:rgba(10,13,18,.88);color:var(--pap);font-size:17px}#soft[hidden]{display:none}.sk kbd{white-space:nowrap}.mb{display:none!important}.padok .mb{display:block!important}#toast{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:60;padding:9px 22px 10px;background:var(--pap);color:var(--ink);font:700 20px/1.2 var(--cond);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center}#toast.go{opacity:1;transform:translate(-50%,0)}#pad{background:rgba(6,9,14,.88);display:grid;place-items:center;padding:18px;overflow:auto}#pad .sheet{width:min(860px,100%);grid-template-columns:1fr 1fr}#pst{margin:-6px 0 14px;font-size:19px;color:var(--pap);min-height:2.6em}#plist{display:grid;gap:6px}#plist button{display:flex;justify-content:space-between;align-items:center;gap:14px;min-height:44px;padding:0 12px;background:#151a22;font:600 20px/1 var(--cond);text-align:left}#plist button:hover{background:#2c3442}#plist kbd,#pskl kbd{min-width:44px;height:30px;font-size:18px}#pskl div{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:6px 0;border-bottom:1px solid #2a3039;font-size:20px}#pad .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}#swp[hidden]{display:none}@media(max-width:700px){#pad .sheet{grid-template-columns:1fr}#pad{place-items:start center}}
 h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
 kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 6px;background:var(--pap);color:var(--ink);font:700 16px/1 var(--cond);clip-path:polygon(12% 0,100% 0,88% 100%,0 100%)}
 #load{position:fixed;inset:0;z-index:50;display:grid;place-content:center;text-align:center;gap:10px;background:var(--ink);transition:opacity .5s}#load.off{opacity:0;pointer-events:none}#load b{font:400 clamp(72px,16vw,150px)/1 var(--dis);color:var(--red)}#load span{font-size:19px;color:var(--dim);max-width:30ch}
@@ -118,46 +118,51 @@ kbd{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 
 <section class="screen on" id="title">
   <div class="k" lang="ja" aria-hidden="true">修羅</div>
   <div><h1><span>Shura</span><span class="crk"><i>Break</i><i aria-hidden="true">Break</i></span></h1><p class="sub">Two fighters, one broken moon. Burn your aura until something gives.</p></div>
-  <nav class="menu"><button type="button" class="hot" id="b1" data-mode="cpu" data-first>Fight the CPU</button><button type="button" id="b6" data-online="1">Online 1v1</button><button type="button" id="b2" data-mode="2p">Two players, one keyboard</button><button type="button" id="b3" data-mode="train">Training</button><button type="button" id="b4" data-demo="1">Watch a match</button><button type="button" id="b5" data-help="1">How to play</button><p class="warn">Contains flashing lights. Pause and turn on softer flashes if you need to.</p></nav>
+  <nav class="menu"><button type="button" class="hot" id="b1" data-mode="cpu" data-first>Fight the CPU</button><button type="button" id="b6" data-online="1">Online 1v1</button><button type="button" id="b2" data-mode="2p">Two players, one screen</button><button type="button" id="b3" data-mode="train">Training</button><button type="button" id="b4" data-demo="1">Watch a match</button><button type="button" id="b5" data-help="1">How to play</button><button type="button" id="b7" class="mb" data-pad="1">Controller</button><p class="warn">Contains flashing lights. Pause and turn on softer flashes if you need to.</p></nav><p id="soft" hidden>Your browser is not using your graphics card, so the game will look soft and run slowly. Turn on graphics or hardware acceleration in the browser settings, then restart it.</p>
 </section>
 
 <section class="screen" id="setup"><div class="sd" id="sideA"></div><div class="sd" id="sideB"></div>
-  <div id="bar"><p id="nmsg" role="status"></p><button type="button" class="alt" data-title="1">Back</button><div id="lv" role="group" aria-labelledby="lvl"></div><button type="button" class="fb" id="go" data-go="1" data-first>Fight</button></div></section>
+  <div id="bar"><p id="nmsg" role="status"></p><button type="button" class="alt" data-title="1">Back</button><button type="button" class="alt" id="swp" data-swap="1" hidden>Swap controls</button><div id="lv" role="group" aria-labelledby="lvl"></div><button type="button" class="fb" id="go" data-go="1" data-first>Fight</button></div></section>
 
 <section class="screen" id="online"><div class="sheet"><div><h2>Online 1v1</h2><label for="nick">Your name, as your friend will see it<input id="nick" type="text" maxlength="14" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Player" data-first></label>
   <p id="nst" role="status">Connecting</p><ul id="nlist"></ul><button type="button" class="alt" data-title="1" style="margin-top:20px">Back</button></div>
   <div><div id="nhow"></div>
   <div id="ntip" style="margin-top:14px;color:var(--dim)">You each play on your own device. The fight cannot be paused, and good internet at both ends makes it feel quicker.</div></div></div></section>
 
-<section class="screen" id="pause"><div class="sheet"><div><h2>Paused</h2><p id="pnote">The fight keeps going while this is open.</p><div class="menu"><button type="button" class="hot" data-resume="1" data-first>Resume</button><button type="button" data-again="1">Restart</button><button type="button" data-setup="1">Change fighters</button><button type="button" data-help="1">How to play</button><button type="button" id="quit" data-title="1">Quit to title</button></div>
-  <div class="set"><label for="vs">Effects<input type="range" id="vs" min="0" max="1" step=".05"></label><label for="vm">Music<input type="range" id="vm" min="0" max="1" step=".05"></label><label class="ck" for="calm"><input type="checkbox" id="calm">Softer flashes and shake</label></div></div><div id="mvl"></div></div></section>
+<section class="screen" id="pause"><div class="sheet"><div><h2>Paused</h2><p id="pnote">The fight keeps going while this is open.</p><div class="menu"><button type="button" class="hot" data-resume="1" data-first>Resume</button><button type="button" data-again="1">Restart</button><button type="button" data-setup="1">Change fighters</button><button type="button" data-help="1">How to play</button><button type="button" class="mb" data-pad="1">Controller</button><button type="button" id="quit" data-title="1">Quit to title</button></div>
+  <div class="set"><label for="vs">Effects<input type="range" id="vs" min="0" max="1" step=".05"></label><label for="vm">Music<input type="range" id="vm" min="0" max="1" step=".05"></label><label class="ck" for="calm"><input type="checkbox" id="calm">Softer flashes and shake</label><div class="pq" role="group" aria-label="Picture"><span>Picture</span><button type="button" data-pic="auto">Auto</button><button type="button" data-pic="sharp">Sharp</button><button type="button" data-pic="fast">Fast</button></div><p id="pinf"></p></div></div><div id="mvl"></div></div></section>
 
 <section class="screen" id="help"><div class="sheet"><div><h2>How to play</h2><div id="keys">
-  <kbd>W A S D</kbd><i>arrows</i><span>Move</span><kbd>J</kbd><i>1</i><span>Light attack</span><kbd>K</kbd><i>2</i><span>Heavy, or launch after a light</span><kbd>L</kbd><i>3</i><span>Guard (hold)</span><kbd>Shift</kbd><i>0</i><span>Dash, hold to run</span><kbd>Space</kbd><i>Enter</i><span>Jump</span><kbd>Q</kbd><i>7</i><span>Charge aura (hold)</span><kbd>U I O</kbd><i>4 5 6</i><span>Skills</span><kbd>P</kbd><i>9</i><span>Realm, at three full bars</span><kbd>E</kbd><i>8</i><span>Awaken, at full gold gauge</span><kbd>F</kbd><i></i><span>Full screen</span></div><p style="margin:12px 0 18px;color:var(--dim);font-size:17px">Second column is player 2, on the number pad. Gamepads work too, where the browser allows them.</p><button type="button" class="fb" data-back="1" data-first>Back</button></div>
+  <kbd>W A S D</kbd><i>arrows</i><span>Move</span><kbd>J</kbd><i>1</i><span>Light attack</span><kbd>K</kbd><i>2</i><span>Heavy, or launch after a light</span><kbd>L</kbd><i>3</i><span>Guard (hold)</span><kbd>Shift</kbd><i>0</i><span>Dash, hold to run</span><kbd>Space</kbd><i>Enter</i><span>Jump</span><kbd>Q</kbd><i>7</i><span>Charge aura (hold)</span><kbd>U I O</kbd><i>4 5 6</i><span>Skills</span><kbd>P</kbd><i>9</i><span>Realm, at three full bars</span><kbd>E</kbd><i>8</i><span>Awaken, at full gold gauge</span><kbd>F</kbd><i></i><span>Full screen</span></div><p style="margin:12px 0 18px;color:var(--dim);font-size:17px">Second column is player 2, on the number pad. Controllers work too: plug one in and press any button on it.</p><button type="button" class="fb" data-back="1" data-first>Back</button> <button type="button" class="alt" data-pad="1">Controller setup</button></div>
   <div id="tech"><div><h4>Flashpoint</h4><p>After a light hit lands, a ring closes on them. Press Heavy as it shuts for black lightning and huge damage.</p></div><div><h4>Parry</h4><p>Press Guard just before a hit connects. They stagger, you punish. Holding Guard early only blocks.</p></div><div><h4>Phantom step</h4><p>Dash through an attack at the last moment. Time slows and your aura jumps.</p></div><div><h4>Vanish</h4><p>Getting comboed? Press Dash. One aura bar puts you behind them.</p></div><div><h4>Chase</h4><p>After a launch or a big knock-back, press Jump or Dash to fly after them and keep going.</p></div><div><h4>Guard crush</h4><p>Heavy hits eat the blue bar. When it breaks they are open for over a second.</p></div><div><h4>Awakening</h4><p>Fill the gold gauge by fighting and taking hits. Sixteen seconds of faster, harder, upgraded skills.</p></div><div><h4>Realm</h4><p>Three bars. Ignores guard. Dash through the wave to escape, or answer with your own realm and out-mash them.</p></div></div></div></section>
 
 <section class="screen" id="over"><b lang="ja"></b><div><h2>You win</h2><p></p><p id="omsg" role="status"></p><div class="menu"><button type="button" class="hot" id="rm" data-again="1" data-first>Rematch</button><button type="button" data-setup="1">Change fighters</button><button type="button" data-title="1">Title screen</button></div></div></section>
 
+<section class="screen" id="pad"><div class="sheet"><div><h2>Controller</h2><p id="pst" role="status"></p><div id="plist"></div></div>
+  <div><h3>Skills</h3><p style="color:var(--dim);margin-bottom:6px">Hold the skill button and press an attack.</p><div id="pskl"></div><div class="set"><label class="ck" for="rum"><input type="checkbox" id="rum">Vibration</label></div><p style="color:var(--dim);margin-top:12px">Pick a move to change its button. Move with the left stick or the D-pad. The menu button pauses.</p><div class="row"><button type="button" class="fb" data-unpad="1" data-first>Back</button><button type="button" class="alt" data-padreset="1">Reset buttons</button></div></div></div></section>
+
+<div id="toast" role="status"></div>
 <button type="button" id="fs" data-fs="1"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg><span>Full screen</span></button>
 
 <div id="load"><b lang="ja">修羅</b><span>Loading</span></div>
 
-<script src="vendor/three.min.js?v=011df0e7"></script>
-<script src="js/util.js?v=011df0e7"></script>
-<script src="js/render.js?v=011df0e7"></script>
-<script src="js/mesh.js?v=011df0e7"></script>
-<script src="js/rig.js?v=011df0e7"></script>
-<script src="js/models.js?v=011df0e7"></script>
-<script src="js/arena.js?v=011df0e7"></script>
-<script src="js/fx.js?v=011df0e7"></script>
-<script src="js/moves.js?v=011df0e7"></script>
-<script src="js/fighter.js?v=011df0e7"></script>
-<script src="js/skills.js?v=011df0e7"></script>
-<script src="js/ai.js?v=011df0e7"></script>
-<script src="js/cine.js?v=011df0e7"></script>
-<script src="js/audio.js?v=011df0e7"></script>
-<script src="js/net.js?v=011df0e7"></script><script src="js/roll.js?v=011df0e7"></script>
-<script src="js/game.js?v=011df0e7"></script>
-<script src="js/p2p.js?v=011df0e7"></script>
+<script src="vendor/three.min.js?v=ab4868ae"></script>
+<script src="js/util.js?v=ab4868ae"></script>
+<script src="js/render.js?v=ab4868ae"></script>
+<script src="js/mesh.js?v=ab4868ae"></script>
+<script src="js/rig.js?v=ab4868ae"></script>
+<script src="js/models.js?v=ab4868ae"></script>
+<script src="js/arena.js?v=ab4868ae"></script>
+<script src="js/fx.js?v=ab4868ae"></script>
+<script src="js/moves.js?v=ab4868ae"></script>
+<script src="js/fighter.js?v=ab4868ae"></script>
+<script src="js/skills.js?v=ab4868ae"></script>
+<script src="js/ai.js?v=ab4868ae"></script>
+<script src="js/cine.js?v=ab4868ae"></script>
+<script src="js/audio.js?v=ab4868ae"></script>
+<script src="js/net.js?v=ab4868ae"></script><script src="js/roll.js?v=ab4868ae"></script>
+<script src="js/pad.js?v=ab4868ae"></script>
+<script src="js/game.js?v=ab4868ae"></script>
+<script src="js/p2p.js?v=ab4868ae"></script>
 </body>
 </html>
