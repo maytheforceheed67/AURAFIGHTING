@@ -4,7 +4,7 @@ A 3D anime arena fighter that runs in the browser. Two fighters, combos, parries
 
 ## Play
 
-Open the site and pick **Fight the CPU**, or **Online 1v1** to get a link to send to a friend.
+Open **https://maytheforceheed67.github.io/AURAFIGHTING/** and pick **Fight the CPU**, or **Online 1v1** to get a link to send to a friend.
 
 ## How online play works
 
