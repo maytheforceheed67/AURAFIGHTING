@@ -18,7 +18,13 @@ const prepare = async () => {
   await q(`create table if not exists players (id text primary key, kh text not null, name text not null, r int not null default ${START}, hi int not null default ${START}, w int not null default 0, l int not null default 0, st int not null default 0, best int not null default 0, f text, ban boolean not null default false, made timestamptz not null default now(), seen timestamptz not null default now())`);
   await q('create index if not exists players_r on players (r desc) where w + l > 0 and not ban');
   await q('create table if not exists games (m text not null, no int not null, a text not null, b text not null, win char(1) not null, how text not null, da int not null, db int not null, at timestamptz not null default now(), primary key (m, no))');
-  await q('create index if not exists games_at on games (at)'); ready = true; console.log('storage ready');
+  await q('create index if not exists games_at on games (at)'); await tidy(); ready = true; console.log('storage ready');
+};
+/* for the owner: REMOVE_PLAYERS is a list of player codes (the "u" that /board gives), taken off the board with their matches at the next start */
+const tidy = async () => {
+  const u = String(env.REMOVE_PLAYERS || '').split(/[\s,]+/).filter(x => /^[0-9a-f]{10}$/.test(x)); if (!u.length) return;
+  const i = (await q("select id from players where substr(encode(sha256(convert_to('u' || id, 'UTF8')), 'hex'), 1, 10) = any($1)", [u])).rows.map(x => x.id); if (!i.length) return;
+  await q('delete from games where a = any($1) or b = any($1)', [i]); await q('delete from players where id = any($1)', [i]); console.log('removed players:', i.length);
 };
 const keep = async () => { for (let n = 0; !ready; n++) { try { await prepare(); } catch (e) { console.error('storage not ready:', e.message); await new Promise(r => setTimeout(r, Math.min(60000, 1500 * 2 ** n))); } } };
 if (db) keep();
