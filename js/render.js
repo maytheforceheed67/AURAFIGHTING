@@ -82,7 +82,7 @@ R.init = canvas => {
   });
 
   R.mFinal = mat(G_NOISE + `varying vec2 vUv;uniform sampler2D tS,tB,tM,tA,tR;uniform vec2 uRes;uniform float uT,uBt,aa;uniform vec3 sunC;
-  uniform vec4 w0,w1,w2,w3;uniform vec4 cut;uniform float cutL;uniform vec3 rad,spd;uniform float ab,imp,inv,sat,fade,dark,bars;
+  uniform vec4 w0,w1,w2,w3;uniform vec4 cut;uniform float cutL;uniform vec3 rad,spd;uniform float ab,imp,im,inv,sat,fade,dark,bars;
   uniform vec3 iA,iB;uniform vec4 fl;uniform float iv;
   float asp;
   vec2 wv(vec2 uv,vec4 w){if(w.w==0.)return vec2(0.);vec2 d=(uv-w.xy)*vec2(asp,1.);float l=length(d)+1e-4;
@@ -120,12 +120,12 @@ R.init = canvas => {
    /* impact frame: ink silhouettes of both fighters over torn speed rays */
    if(imp>.01){vec4 mq=texture2D(tM,uv);float mk=smoothstep(.42,.58,max(mq.r,mq.g));
      vec2 hp=mat2(.8,.6,-.6,.8)*gl_FragCoord.xy/(uRes.y/120.);float dt=length(fract(hp)-.5);
-     float ns=vn(vec2(an*40.,ft))*.6+vn(vec2(an*110.,ft*2.))*.4;float bg=max(step(.62,ns+smoothstep(.30,1.05,ln)*.46-.10),step(dt,smoothstep(.45,1.1,ln)*.42));
-     float sp=step(ln,.05+.10*pow(vn(vec2(an*5.,ft*1.7)),2.));
+     float ns=vn(vec2(an*40.,im))*.6+vn(vec2(an*110.,im*1.6))*.4;float bg=max(step(.62,ns+smoothstep(.30,1.05,ln)*.46-.10),step(dt,smoothstep(.45,1.1,ln)*.42));
+     float sp=step(ln,.05+.10*pow(vn(vec2(an*5.,im)),2.));
      float v;
      if(iv<-.5){v=mix(1.-bg,sp,mk);v=mix(v,1.-v,inv);}
      else{ // the one who strikes is solid ink with a white edge; the one who is struck stays drawn, white with ink shadows
-      v=mix(1.-bg,bg,inv);v=mix(v,1.,step(ln,.035+.06*pow(vn(vec2(an*5.,ft*1.7)),2.)));
+      v=mix(1.-bg,bg,inv);v=mix(v,1.,step(ln,.035+.06*pow(vn(vec2(an*5.,im)),2.)));
       float am=iv<.5?mq.g:mq.r,bm=iv<.5?mq.r:mq.g,ca=0.,cb=0.;for(int i=0;i<12;i++){float g=float(i)*.5236;vec2 o=vec2(cos(g)/asp,sin(g));vec4 t=texture2D(tM,uv+o*.0095);ca=max(ca,iv<.5?t.g:t.r);cb=max(cb,iv<.5?t.r:t.g);}
       float sl=dot(min(TM(S(uv)),1.),LW);am=smoothstep(.42,.58,am);bm=smoothstep(.42,.58,bm);ca=smoothstep(.42,.58,ca);cb=smoothstep(.42,.58,cb);
       v=mix(v,0.,cb);v=mix(v,1.,ca*(1.-bm));v=mix(v,smoothstep(.30,.36,sl),bm);v=mix(v,smoothstep(.78,.84,sl)*.0,am);}
@@ -139,7 +139,7 @@ R.init = canvas => {
     tS: { value: null }, tB: { value: null }, tM: { value: null }, tA: { value: null }, tR: { value: null }, aa: { value: 1 }, sunC: { value: v3() }, uRes: { value: new THREE.Vector2() }, uT: U.uT, uBt: U.uBt,
     w0: { value: new THREE.Vector4() }, w1: { value: new THREE.Vector4() }, w2: { value: new THREE.Vector4() }, w3: { value: new THREE.Vector4() },
     cut: { value: new THREE.Vector4() }, cutL: { value: 0 }, rad: { value: v3() }, spd: { value: v3() },
-    ab: { value: 0 }, imp: { value: 0 }, inv: { value: 0 }, sat: { value: 1 }, fade: { value: 0 }, dark: { value: 0 }, bars: { value: 0 },
+    ab: { value: 0 }, imp: { value: 0 }, im: { value: 0 }, inv: { value: 0 }, sat: { value: 1 }, fade: { value: 0 }, dark: { value: 0 }, bars: { value: 0 },
     iA: { value: R.fx.impA }, iB: { value: R.fx.impB }, fl: { value: new THREE.Vector4() }, iv: { value: -1 }
   });
   /* last pass: fit the picture to the screen's own pixels, bring back the crispness that edge smoothing takes, add the paper grain */
@@ -256,6 +256,7 @@ R.auraStep = (fighters, dt) => {
   u.tP.value = R.auraA.texture; u.tM.value = R.maskRT.texture;
   R.pass(R.mAura, R.auraB);
   const t = R.auraA; R.auraA = R.auraB; R.auraB = t;
+  for (let i = 0; i < 2; i++) { const f = fighters[i]; if (!f) continue; const q = FX.auras[i].material.uniforms; q.tA.value = R.auraA.texture; q.ce.value.set(f.scr[0], f.scr[1]); q.scl.value = f.scrS; }      // show the flame drawn just now, not the one from the frame before
 };
 
 R.render = dt => {
@@ -286,6 +287,8 @@ R.render = dt => {
   for (const w of R.waves) w.t += dt;
   R.waves = R.waves.filter(w => w.t < w.life);
   F.ab.value = fx.ab; F.rad.value.set(fx.radC[0], fx.radC[1], fx.rad); F.spd.value.set(fx.spdC[0], fx.spdC[1], fx.spd);
+  /* one drawing of the rays per impact, creeping instead of being redrawn: many redraws a second would strobe */
+  if (fx.imp > .01) { if (!R.inkOn) { R.inkOn = true; F.im.value = Math.random() * 60; } F.im.value += dt * .7; } else R.inkOn = false;
   F.imp.value = fx.imp; F.iv.value = fx.impV === undefined ? -1 : fx.impV; F.inv.value = fx.inv; F.sat.value = fx.sat; F.fade.value = fx.fade; F.dark.value = fx.dark; F.bars.value = fx.bars;
   F.fl.value.set(fx.flashC.x, fx.flashC.y, fx.flashC.z, clamp(fx.flash));
   F.cut.value.set(fx.cutP[0], fx.cutP[1], fx.cutA, fx.cut); F.cutL.value = fx.cutL;

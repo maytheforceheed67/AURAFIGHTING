@@ -215,8 +215,10 @@ FX.update = dt => {
     const f = FX.list[i]; f.t += dt; const k = f.life ? clamp(f.t / f.life) : 0; if (f.fn) f.fn(k, dt, f);
     if (f.dead || (f.life && f.t >= f.life)) { FX.scene.remove(f.o); if (f.o.material) FX.drop(f.o.material); if (f.own) f.o.geometry.dispose(); if (f.o.children.length) f.o.traverse(c => c.material && c.material.dispose()); FX.list.splice(i, 1); }
   }
-  FX.flashL.k = Math.max(0, FX.flashL.k - dt * 5); U.uFP.value[2].copy(FX.flashL.p); U.uFC.value[2].copy(FX.flashL.c).multiplyScalar(FX.flashL.k);
+  FX.flashL.k = Math.max(0, Math.min(FX.flashL.k, Cam.face ? .35 : 9) - dt * 5); U.uFP.value[2].copy(FX.flashL.p); U.uFC.value[2].copy(FX.flashL.c).multiplyScalar(FX.flashL.k);
 };
+/* A close-up of f: nothing thrown up by the hit before it hangs between the face and the camera, and no glare on the skin. Picture only. */
+FX.tidy = f => { Cam.face = f; FX.rocks.length = 0; for (const r of FX.sl) if (Math.hypot(r.x - f.pos.x, r.z - f.pos.z) < 2.6) r.t = r.l; if (Cam.was) return; FX.ps.length = 0; for (const e of f.eyes) e.a.length = 0; for (const q of FX.list) if (q.life && q.life < 1) q.t = q.life; };
 /* The last user of a shader would take the compiled program with it, and the next one would wait for a new one. Keep the first of each kind. */
 FX.kept = new Map(); FX.drop = m => { const k = m.fragmentShader; if (!k || FX.kept.has(k)) { if (FX.kept.get(k) !== m) m.dispose(); } else FX.kept.set(k, m); };
 FX.clear = () => { for (const f of FX.list) { FX.scene.remove(f.o); if (f.own) f.o.geometry.dispose(); } FX.list.length = 0; FX.ps.length = 0; FX.rocks.length = 0; FX.sl.length = 0; FX.decals.forEach(d => FX.scene.remove(d)); FX.decals.length = 0; };

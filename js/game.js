@@ -23,7 +23,7 @@ Cam.fight = () => {
   _a.set((A.x + Z.x) / 2, 0, (A.z + Z.z) / 2); Cam.shot(_b.set(_a.x + Math.sin(Cam.yaw) * D, y, _a.z + Math.cos(Cam.yaw) * D), _c.set(_a.x, Math.max(1.02 + (A.y + Z.y) * .36, asp < .9 ? 0 : hi + 1.85 - .20 * D), _a.z), 40, false, 8 + 9 * sstep(.2, 1.2, hi));
 };
 Cam.update = dt => {
-  Cam.dt = dt; const p = G.phase, t = G.pt, [a, b] = G.f, asp = R.cam.aspect; Cam.offset(0, 0);
+  Cam.dt = dt; Cam.was = Cam.face; Cam.face = null; const p = G.phase, t = G.pt, [a, b] = G.f, asp = R.cam.aspect; Cam.offset(0, 0);
   if (G.cine) G.cine.cam(Cam);
   else if (p === 'title') { const q = Math.sin(U.uT.value * .16) * .16, D = asp < 1 ? 7.6 : 3.75; Cam.offset(asp > 1.25 ? .185 : 0, asp < 1 ? -.02 : 0); Cam.shot(_a.set(Math.sin(q) * D, asp < 1 ? .75 : .62, Math.cos(q) * D), _b.set(0, asp < 1 ? 1.35 : 1.20, 0), 42, false, 3); }
   else if (p === 'setup') { const D = asp < 1 ? 6.6 : 5.1; Cam.offset(0, asp < 1 ? .20 : 0); Cam.shot(_a.set(Math.sin(U.uT.value * .2) * .3, 1.35, D), _b.set(0, 1.06, 0), 36, false, 4); }
@@ -34,7 +34,7 @@ Cam.update = dt => {
   else if (p === 'post' && G.win) { const f = G.win, q = f.yaw + .5 - Math.min(t, 200) * .003; Cam.offset(asp > 1.2 ? .14 : 0, 0); Cam.shot(_a.set(f.pos.x + Math.sin(q) * 2.7, 1.15, f.pos.z + Math.cos(q) * 2.7), _b.set(f.pos.x, 1.28, f.pos.z), asp < 1 ? 54 : 40, 'post' + G.round, 4); }
   else if (p === 'ko' && t < 60) { const m = G.lose; Cam.yaw += dt * .5; Cam.fight(); Cam.tl.lerp(_a.copy(m.vp || m.pos).setY(m.pos.y + 1), .55); Cam.tf = 30; }
   else if (G.f.length) Cam.fight();
-  const k = Cam.snap ? 1 : 1 - Math.exp(-Cam.k * dt); Cam.p.lerp(Cam.tp, k); Cam.l.lerp(Cam.tl, k); Cam.f = lerp(Cam.f, Cam.tf, k); if (Cam.snap) { for (const f of G.f) f.scr = null; } Cam.snap = false;
+  const k = Cam.snap ? 1 : 1 - Math.exp(-Cam.k * dt); Cam.p.lerp(Cam.tp, k); Cam.l.lerp(Cam.tl, k); Cam.f = lerp(Cam.f, Cam.tf, k); if (Cam.snap) { for (const f of G.f) f.scr = null; Cam.cut = true; } Cam.snap = false;
   Cam.tr = Math.max(0, Cam.tr - dt * 1.9); const s = Cam.tr * Cam.tr * .32 * (Opt.calm ? .3 : 1), T = U.uT.value * 34; const c = R.cam;
   c.position.copy(Cam.p); c.position.x += (vnoise(T) - .5) * s; c.position.y = Math.max(.18, c.position.y + (vnoise(T + 50) - .5) * s); c.position.z += (vnoise(T + 90) - .5) * s; c.up.set(Math.sin((vnoise(T * .7 + 9) - .5) * s * .35), 1, 0); c.lookAt(Cam.l);
   const f = asp < .8 ? Math.min(74, Cam.f * 1.22) : Cam.f; c.fov = G.cine || Opt.calm ? f : f * (1 - BT.k * .008); if (Cam.ox || Cam.oy) c.setViewOffset(1000 * asp, 1000, -Cam.ox * 1000 * asp, Cam.oy * 1000, 1000 * asp, 1000); else if (c.view && c.view.enabled) c.clearViewOffset(); c.updateProjectionMatrix(); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
@@ -46,7 +46,7 @@ const vn1 = i => { const x = Math.sin(i * 127.1) * 43758.5453; return x - Math.f
 G.later = (n, fn) => G.tm.push([n, fn]);
 G.shake = x => { Pad.rumble(x); Cam.tr = Math.min(1, Cam.tr + x); };
 G.slowmo = (s, n) => { if (G.slow.n > 0 && s > G.slow.s) return; G.slow.s = s; G.slow.n = n; };
-G.impact = (p, n, keep, vic) => { R.fx.impC = -1; R.fx.impV = vic === undefined ? -1 : vic; const now = performance.now(), gap = now - (G.impAt || -1e9), soon = gap > 40 && gap < 650; if (!Opt.calm && !soon) G.impAt = now; if (Opt.calm || soon) {     /* one ink frame at a time: no strobing */ R.fx.flash = Math.max(R.fx.flash, .25); return; } if (!keep) { R.fx.impA.set(.02, .02, .03); R.fx.impB.set(1, .98, .94); } G.impN = n; G.imp0 = n; const u = R.toUv(p); R.fx.spdC = [clamp(u.x), clamp(u.y)]; R.fx.radC = [clamp(u.x), clamp(u.y)]; R.fx.spd = 1; R.fx.rad = .10; };
+G.impact = (p, n, keep, vic) => { R.fx.impC = -1; R.fx.impV = vic === undefined ? -1 : vic; const now = performance.now(), gap = now - (G.impAt || -1e9), soon = gap > 40 && gap < 650; if (!Opt.calm && !soon) G.impAt = now; if (Opt.calm || soon) {     /* one ink frame at a time: no strobing */ R.fx.flash = Math.max(R.fx.flash, .25); return; } if (!keep) { R.fx.impA.set(.02, .02, .03); R.fx.impB.set(1, .98, .94); } G.impN = n; const u = R.toUv(p); R.fx.spdC = [clamp(u.x), clamp(u.y)]; R.fx.radC = [clamp(u.x), clamp(u.y)]; R.fx.spd = 1; R.fx.rad = .10; };
 /* Bend the speed of the next n ticks a little so that, `tail` ticks after them, a beat lands.
    With p, the music also jumps by whole beats so that this beat is loop time p. */
 G.sync = (n, p, tail = 0) => {
@@ -129,8 +129,9 @@ G.update = dt => {
 const BT = { k: 0, s: 0, b: null };
 G.draw = dt => {
   if (!G.f[1]) return; const fx = R.fx, p = G.paused ? 0 : dt, al = clamp(G.acc / DT); U.uT.value += p * (.35 + .65 * G.ts); Snd.pulse(BT); { const q = G.paused ? 0 : Opt.calm ? .3 : 1; BT.k *= q; BT.s *= q; } U.uBt.value = BT.k;
-  if (!G.paused) { fx.ab = damp(fx.ab, 0, 6, dt); fx.rad = damp(fx.rad, 0, 8, dt); fx.spd = damp(fx.spd, G.f.some(f => f.st === 'chase' || f.st === 'run') ? .35 : 0, 6, dt); fx.flash = damp(fx.flash, 0, G.cine ? 17 : 10, dt) * (Opt.calm ? .6 : 1); if (!G.cine) { fx.dark = damp(fx.dark, 0, 1.6, dt); fx.bars = damp(fx.bars, G.phase === 'post' ? 1 : 0, 5, dt); fx.sat = damp(fx.sat, 1, 3, dt); if (G.impN > 0) { G.impN -= dt * 60; const q = G.imp0 - G.impN; fx.imp = 1; fx.inv = q < 3 ? 1 : 0; if (G.impN <= 0) fx.imp = 0; } } else if (G.cine.kind !== 'realm') { if (G.impN > 0) { G.impN -= dt * 60; fx.imp = 1; fx.inv = 0; } else fx.imp = 0; } }
-  if (Opt.calm) fx.inv = 0; for (const f of G.f) f.draw(al, p); Cam.update(G.paused ? 0 : dt); FX.update(p * Math.max(.3, G.ts)); Arena.update(p); R.shadowStep(G.f); if (p) R.auraStep(G.f, p * Math.max(.45, G.ts)); R.render(p); UI.frame(dt); UI.beat();
+  if (!G.paused) { fx.ab = damp(fx.ab, 0, 6, dt); fx.rad = damp(fx.rad, 0, 8, dt); fx.spd = damp(fx.spd, G.f.some(f => f.st === 'chase' || f.st === 'run') ? .35 : 0, 6, dt); fx.flash = damp(fx.flash, 0, G.cine ? 17 : 10, dt) * (Opt.calm ? .6 : 1); if (!G.cine) { fx.dark = damp(fx.dark, 0, 1.6, dt); fx.bars = damp(fx.bars, G.phase === 'post' ? 1 : 0, 5, dt); fx.sat = damp(fx.sat, 1, 3, dt); if (G.impN > 0) { G.impN -= dt * 60; fx.imp = G.impN > 0 ? 1 : 0; fx.inv = 0; } } else if (G.cine.kind !== 'realm') { if (G.impN > 0) { G.impN -= dt * 60; fx.imp = 1; fx.inv = 0; } else fx.imp = 0; } }
+  if (Opt.calm) fx.inv = 0; Cam.cut = false; for (const f of G.f) f.draw(al, p); Cam.update(G.paused ? 0 : dt); if (Cam.cut) for (const f of G.f) f.draw(al, 0);   // on a cut, what faces the camera turns to the new one at once
+  FX.update(p * Math.max(.3, G.ts)); Arena.update(p); R.shadowStep(G.f); if (p) R.auraStep(G.f, p * Math.max(.45, G.ts)); R.render(p); UI.frame(dt); UI.beat();
 };
 
 /* ---------------- input ---------------- */

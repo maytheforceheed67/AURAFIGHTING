@@ -22,7 +22,7 @@ Cine.awaken = f => {
       }
       if (t > 34) o.step(); if (t >= 70) { Cine.end(); f.inv = 10; }
     }, cam(c) {
-      const t = this.t, a = f.yaw + .5 - t * .004; if (t < 34) c.shot(_a.set(f.pos.x + Math.sin(a) * (1.9 - t * .012), .95 + t * .012, f.pos.z + Math.cos(a) * (1.9 - t * .012)), _b.set(f.pos.x, .95 + t * .017, f.pos.z), 38, 'c0'); else c.shot(_a.set(f.pos.x + Math.sin(a) * (4.4 + (t - 34) * .03), .5, f.pos.z + Math.cos(a) * (4.4 + (t - 34) * .03)), _b.set(f.pos.x, 1.5, f.pos.z), 46, 'c34');
+      const t = this.t, a = f.yaw + .5 - t * .004; if (t < 34) FX.tidy(f); if (t < 34) { const h = f.rig.p[B.head], x = lerp(f.pos.x, h.x, .6), z = lerp(f.pos.z, h.z, .6), D = 1.72 - t * .011; c.shot(_a.set(x + Math.sin(a) * D, h.y - .07, z + Math.cos(a) * D), _b.set(x, h.y - .11, z), 38, 'c0', 22); } else c.shot(_a.set(f.pos.x + Math.sin(a) * (4.4 + (t - 34) * .03), .5, f.pos.z + Math.cos(a) * (4.4 + (t - 34) * .03)), _b.set(f.pos.x, 1.5, f.pos.z), 46, 'c34');
     }
   };
 };
@@ -43,7 +43,7 @@ Cine.ult = (f, forced) => {
       if (t > 46 && t < 66) { o.step(); U.uRC.value.copy(f.pos); U.uRR.value = Math.max(0, t - 48) * .54; U[K ? 'uRA' : 'uRB'].value = .001 + sstep(48, 66, t) * .25; R.fx.rad = .05; }
       if (t >= 66) { Net.hold(); const mis = !forced && (o.inv > 0 || f.dist() > 9.2 || o.st === 'down' || o.st === 'getup' || o.dead); if (mis) { Cine.clearRealm(); Cine.end(); Snd.play('shatter'); f.set('stag', 6); f.stun = 58; if (o.inv > 0) G.phantom(o, f, true); FX.shatter(f); } else (K ? Cine.pyre : Cine.zenith)(f, o); }
     }, cam(c) {
-      const t = this.t, h = f.rig.p[B.head], sd = angDiff(Math.atan2(U.uL.value.x, U.uL.value.z), face) > 0 ? 1 : -1, a = face + sd * (t < 26 ? .50 : .26);
+      const t = this.t, h = f.rig.p[B.head], sd = angDiff(Math.atan2(U.uL.value.x, U.uL.value.z), face) > 0 ? 1 : -1, a = face + sd * (t < 26 ? .50 : .26); if (t < 48) FX.tidy(f);
       if (t < 26) c.shot(_a.set(h.x + Math.sin(a) * (.92 - t * .005), h.y + .03, h.z + Math.cos(a) * (.92 - t * .005)), _b.set(h.x, h.y + .035, h.z), 28, 'c0'); else if (t < 48) c.shot(_a.set(h.x + Math.sin(a) * (1.12 - (t - 26) * .004), h.y - .20, h.z + Math.cos(a) * (1.12 - (t - 26) * .004)), _b.set(h.x, h.y + .03, h.z), 30, 'c26');
       else { const m = _c.lerpVectors(f.pos, o.pos, .5), q = Math.atan2(o.pos.x - f.pos.x, o.pos.z - f.pos.z) + PI / 2; c.shot(_a.set(m.x + Math.sin(q) * 11, 5.2, m.z + Math.cos(q) * 11), _b.copy(m).setY(.6), 46, 'c48'); }
     }
@@ -73,7 +73,7 @@ Cine.pyre = (f, o) => {
         let s, d, n = 0; do { s = v3(rnd(-7, 7), rnd(4, 8), rnd(-9, 2)); d = tgt.clone().sub(s).normalize(); } while (++n < 12 && hides(o, d)); if (t % 18 === 0) FX.line(s.clone().lerp(tgt, .55), d, [v3(1, .15, .02), v3(1.1, .5, .15), v3(1.8, 1.4, .8)], s.distanceTo(tgt) * 1.1, .030, .13); FX.blade(s, tgt.clone().add(sph(.24, _a))); scripted(f, o, 9.6, tgt.clone().add(sph(.3, _a)), d, .62, .24); o.play([[0, t & 1 ? 'h1' : 'h2'], [9, t & 1 ? 'h2' : 'h3', 's'], [400, 'stag']]); Snd.play('cut', 1); G.shake(.32); }
       if (t === 144) { G.sync(72, Snd.g.big); place(f, -.25, 1.5, Math.atan2(.55, -4.9)); f.play([[0, 'iaiw'], [400, 'iaiw']]); f.fc = 'calm'; o.play([[0, 'h3'], [400, 'stag', 's']]); Snd.duck(200, .05); Snd.play('heart'); } if (t > 144 && t < 180) { R.fx.dark = .72; R.fx.sat = damp(R.fx.sat, .15, 8, DT); U.uTense.value = .55; } if (t === 162) Snd.play('heart');
       if (t === 180) { for (let i = 0; i < 4; i++) f.body.ghost(f.cols[2]); place(f, .55, -5.75, Math.atan2(.55, -4.9)); f.play([[0, 'iaie'], [400, 'iaie']]); Snd.play('iai'); R.fx.dark = 0; R.fx.impV = -1; R.fx.impC = o.i; R.fx.impA.set(.02, 0, .01); R.fx.impB.set(1, .97, .92); R.fx.imp = 1; R.fx.inv = 0; R.fx.cutA = -.42; R.fx.cutP = [.5, .52]; R.fx.cutL = 1; this.hold = 1; }
-      if (t > 180 && t < 216) { R.fx.imp = 1; R.fx.inv = t < 184 ? 1 : 0; R.fx.cutL = Math.max(0, 1 - (t - 180) / 14); R.fx.cut = E.o(clamp((t - 187) / 26)) * .05; }
+      if (t > 180 && t < 216) { R.fx.imp = 1; R.fx.inv = 0; R.fx.cutL = Math.max(0, 1 - (t - 180) / 14); R.fx.cut = E.o(clamp((t - 187) / 26)) * .05; }
       if (t === 216) { R.fx.imp = 0; R.fx.impC = -1; R.fx.cut = 0; Snd.duck(18000, .01); R.fx.flash = .16; R.fx.flashC.set(1.2, .62, .30); Snd.play('sheath'); Snd.play('shatter'); for (let i = 0; i < 6; i++) FX.line(o.mid(v3(), 1.1), sph(1, _b).clone(), f.cols, rnd(2.2, 3.6), .04, .17); R.fx.ab = .3; release(f, o, 205, v3(-.25, 0, 1).normalize(), .55); }
     }, cam(c) {
       const t = this.t; if (t < 36) c.shot(_a.set(-2.4 + t * .006, 1.0 + t * .014, 7.6 - t * .012), _b.set(.05, 2.1, -4), 44, 'c0'); else if (t < 72) c.shot(_a.set(2.2, .55 + (t - 36) * .012, 4.6), _b.set(-.05, 1.7 + (t - 36) * .012, -.95), 48, 'c36'); else if (t < 144) c.shot(_a.set(-2.6 + (t - 72) * .025, .8, .4), _b.set(.3, 1.35, -3.4), 42, 'c72'); else if (t < 180) { const h = f.rig.p[B.head]; c.shot(_a.set(h.x + .72 - (t - 144) * .002, h.y - .02, h.z - 1.0), _b.set(h.x + .02, h.y - .03, h.z), 30, 'c144'); } else c.shot(_a.set(5.1, 1.05, -4.9), _b.set(.35, 1.02, -4.62), 42, 'c180');
