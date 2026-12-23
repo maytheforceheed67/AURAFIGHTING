@@ -33,7 +33,7 @@ P2P.open = () => {
   p.on('connection', c => { if (live() && !guest) P2P.take(c, c.metadata && c.metadata.me); else c.close(); });
   p.on('disconnected', () => { if (!live()) return; P2P.ok = false; again(Math.min(15000, 1000 * 2 ** P2P.tries++)); P2P.tell(); });
   p.on('error', e => {
-    if (!live()) return; const t = e && e.type; if (t === 'peer-unavailable') { P2P.st = 'away'; P2P.drop(); P2P.redial(2500); P2P.tell(); return; }
+    if (!live()) return; const t = e && e.type; if (t === 'peer-unavailable') { P2P.st = 'away'; P2P.drop(); P2P.redial(P2P.home ? 900 : 2500); P2P.tell(); return; }
     if (t === 'unavailable-id') { if (++P2P.tries > 10) { P2P.code = P2P.fresh(); P2P.tries = 0; } again(1500); return; }      // just reloaded, or open in another tab
     if (t === 'browser-incompatible') { P2P.st = 'none'; P2P.tell(); return; }
     if (t !== 'webrtc') { P2P.ok = false; if (!P2P.up) P2P.st = 'off'; again(Math.min(15000, 1500 * 2 ** P2P.tries++)); P2P.tell(); }
@@ -75,7 +75,7 @@ P2P.push = force => {
 };
 P2P.beat = () => {
   const now = performance.now(), nap = now - (P2P.bt || now) > 2000; P2P.bt = now; if (nap && P2P.far) P2P.far.at = now; if (now - P2P.sentAt > 220) P2P.push(true);
-  if (P2P.up && !document.hidden && now - P2P.far.at > (P2P.far.p.sb && P2P.far.p.sb.b ? 60000 : 5000)) P2P.lost();
+  if (P2P.up && P2P.far && !document.hidden && now - P2P.far.at > (P2P.far.p.sb && P2P.far.p.sb.b ? 60000 : 5000)) P2P.lost();
 };
 /* straight there, or through a relay? */
 P2P.route = async () => {
@@ -94,6 +94,9 @@ P2P.say = n => {
 P2P.draw = () => {
   const b = $('#p2p'); if (!b) return; $('#phost').hidden = !!P2P.join; $('#pguest').hidden = !P2P.join; const l = $('#plink'), u = P2P.code && !P2P.join ? P2P.link() : ''; if (l.value !== u) l.value = u; $('#pcopy').disabled = !P2P.ok && !P2P.up; txt($('#pcode'), P2P.code);
 };
+/* a match made by the server (ladder.js): meet once under a throwaway code, then go back to my own link */
+P2P.quick = m => { if (!P2P.home) P2P.home = { code: P2P.code, join: P2P.join }; P2P.join = m.host ? '' : m.code; P2P.code = m.host ? m.code : P2P.home.code; P2P.far = null; P2P.tries = 0; clearTimeout(P2P.ct); if (Net.room) P2P.open(); };
+P2P.back = () => { const h = P2P.home, c = P2P.conn; if (!h) return; P2P.home = null; if (c && c.open) try { c.send('{"bye":1}'); } catch (e) { /* closing */ } P2P.code = h.code; P2P.join = h.join; P2P.up = false; P2P.far = null; P2P.tries = 0; clearTimeout(P2P.ct); const g = ++P2P.gen; setTimeout(() => { if (g === P2P.gen && Net.room) P2P.open(); }, 350); };
 P2P.go = code => { if (Net.m) return; P2P.join = code; P2P.far = null; P2P.tries = 0; history.replaceState(null, '', location.href.split('#')[0] + (code ? '#join=' + code : '')); if (Net.room) P2P.open(); };
 {
   const h = $$('#nhow')[0], st = document.createElement('style'); st.textContent = '#p2p label{display:grid;gap:4px;color:var(--dim)}#p2p input{-webkit-user-select:text;user-select:text;width:100%;min-width:0;min-height:48px;padding:0 12px;background:#151a22;border:0;border-bottom:3px solid var(--red);border-radius:0;color:var(--pap);font:600 18px/1 var(--cond)}#p2p .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}#p2p button{min-height:48px;padding:0 18px;background:var(--pap);color:#160402;font:400 20px/1 var(--dis)}#p2p button:disabled{opacity:.45}#p2p button.quiet{background:none;color:var(--dim);padding:0;font:600 17px/1.3 var(--cond);text-decoration:underline;text-underline-offset:3px}#p2p form{margin-top:18px}#pjoin{text-transform:uppercase}#p2p p{margin:8px 0 0}#pcode{color:var(--pap);letter-spacing:.08em}#perr{color:#ff8a6b}@media(max-width:700px){#online .sheet>div:last-child{padding-right:0!important}}';

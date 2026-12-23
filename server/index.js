@@ -105,7 +105,7 @@ const matchOf = (o, p) => { const m = typeof o.m === 'string' && M.get(o.m); if 
 const CH = f => f === 'kagari' || f === 'setsuna' ? f : null;
 const API = {
   /* a new nameless account: an id and a secret that only this browser keeps */
-  '/join': async (o, ip) => { if (!ready) throw no(503, 'off'); if (!allow(ip, 'join', 12, 3600e3)) throw no(429, 'slow'); const i = id(9), s = id(24), n = clean(o.name) || ronin(); await q('insert into players (id, kh, name) values ($1, $2, $3)', [i, sha(s), n]); return { k: i + '.' + s, me: await mine({ id: i, name: n, r: START, w: 0, l: 0, st: 0, best: 0 }) }; },
+  '/join': async (o, ip) => { if (!ready) throw no(503, 'off'); if (!allow(ip, 'join', 30, 3600e3)) throw no(429, 'slow'); const i = id(9), s = id(24), n = clean(o.name) || ronin(); await q('insert into players (id, kh, name) values ($1, $2, $3)', [i, sha(s), n]); return { k: i + '.' + s, me: await mine({ id: i, name: n, r: START, w: 0, l: 0, st: 0, best: 0 }) }; },
   '/name': async o => { const p = await need(o), n = clean(o.name); if (!n) return { bad: true, n: p.name }; if (n !== p.name) { await q('update players set name = $2 where id = $1', [p.id, n]); top.at = 0; } return { n }; },
   '/board': async o => { if (!ready) throw no(503, 'off'); const t = await board(), p = o.k ? await who(o.k) : null; return { top: t.rows, n: t.n, me: p ? await mine(p) : null }; },
   /* asked every two seconds while someone waits */
@@ -129,7 +129,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 const server = http.createServer((rq, rs) => {
   const send = (c, o) => { if (rs.headersSent) return; rs.writeHead(c, { 'content-type': 'application/json', ...CORS }); rs.end(JSON.stringify(o)); }, u = rq.url.split('?')[0];
   if (rq.method === 'OPTIONS') { rs.writeHead(204, CORS); rs.end(); return; } if (u === '/health') { send(200, { ok: true, scores: ready }); return; } const f = Object.hasOwn(API, u) && API[u]; if (rq.method !== 'POST' || !f) { send(404, { no: 'path' }); return; }
-  const ip = sha(salt + (rq.headers['cf-connecting-ip'] || String(rq.headers['x-forwarded-for'] || '').split(',')[0].trim() || rq.socket.remoteAddress)).slice(0, 16); if (!allow(ip, 'all', 240, 60000)) { send(429, { no: 'slow' }); return; }
+  const ip = sha(salt + (rq.headers['cf-connecting-ip'] || String(rq.headers['x-forwarded-for'] || '').split(',')[0].trim() || rq.socket.remoteAddress)).slice(0, 16); if (!allow(ip, 'all', 600, 60000)) { send(429, { no: 'slow' }); return; }
   let n = 0; const b = []; rq.on('error', () => { /* went away */ }); rq.on('data', d => { n += d.length; if (n > 2000) { send(413, { no: 'size' }); rq.destroy(); } else b.push(d); });
   rq.on('end', async () => { let o; try { o = JSON.parse(Buffer.concat(b).toString() || '{}'); } catch (e) { o = null; } if (!o || typeof o !== 'object' || Array.isArray(o)) { send(400, { no: 'json' }); return; } try { send(200, await f(o, ip)); } catch (e) { if (!e.c) console.error(u, e.message); send(e.c || 503, { no: e.c ? e.message : 'off' }); } });
 });

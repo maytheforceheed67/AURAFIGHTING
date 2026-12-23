@@ -4,12 +4,14 @@ A 3D anime arena fighter that runs in the browser. Two fighters, combos, parries
 
 ## Play
 
-Open **https://maytheforceheed67.github.io/AURAFIGHTING/** and pick **Fight the CPU**, or **Online 1v1** to get a link to send to a friend.
+Open **https://maytheforceheed67.github.io/AURAFIGHTING/** and pick **Fight the CPU**, or **Online 1v1** to find an opponent or get a link to send to a friend.
 
 ## How online play works
 
 - The two devices connect straight to each other (WebRTC). [PeerJS](https://peerjs.com) only introduces them.
 - Each device runs the whole fight and sends only button presses. Late presses are guessed, then corrected by rewinding (`js/roll.js`).
+
+- **Find a match** goes through the small server in `server/`: it pairs players, hears the result from both of them and keeps the ranking in Postgres. `render.yaml` describes how it is hosted.
 
 ## Run it on your own computer
 
